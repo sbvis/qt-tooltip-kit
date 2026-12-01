@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QColor>
+#include <QString>
 #include <cmath>
 #include <type_traits>
 #include <QList>

@@ -1,0 +1,4 @@
+QtTooltipKit provides a CMake config package:
+
+    find_package(QtTooltipKit CONFIG REQUIRED)
+    target_link_libraries(main PRIVATE QtTooltipKit::Tooltips)
