@@ -1,15 +1,22 @@
 #pragma once
 
+#include <QAbstractAnimation>
+#include <QBoxLayout>
+#include <QChildEvent>
 #include <QEvent>
 #include <QFrame>
 #include <QGraphicsOpacityEffect>
 #include <QGuiApplication>
-#include <QHBoxLayout>
 #include <QLabel>
 #include <QKeyEvent>
+#include <QObject>
+#include <QPoint>
 #include <QPointer>
 #include <QPropertyAnimation>
+#include <QRect>
 #include <QScreen>
+#include <QSize>
+#include <QString>
 #include <QTimer>
 #include <QWidget>
 
@@ -52,6 +59,8 @@ public:
         connect(&_leaveTimer, &QTimer::timeout, this, &Popup::hide);
         _anchor.installEventFilter(this);
         _panel->installEventFilter(this);
+        for (auto* child : _panel->findChildren<QWidget*>())
+            child->installEventFilter(this);
         _panel->hide();
     }
 
@@ -66,6 +75,8 @@ public:
         auto* screen = QGuiApplication::screenAt(anchorRect.center());
         if (!screen)
             screen = _anchor.screen();
+        if (!_embedded && !screen)
+            return;
         const QRect bounds = _embedded
             ? QRect(_anchor.window()->mapToGlobal(QPoint()), _anchor.window()->size())
             : screen->availableGeometry();
@@ -135,7 +146,11 @@ public:
 protected:
     bool eventFilter(QObject* object, QEvent* event) override
     {
-        if (event->type() == QEvent::Enter) {
+        if (event->type() == QEvent::ChildAdded || event->type() == QEvent::ChildPolished) {
+            auto* childEvent = static_cast<QChildEvent*>(event);
+            if (auto* childWidget = qobject_cast<QWidget*>(childEvent->child()))
+                childWidget->installEventFilter(this);
+        } else if (event->type() == QEvent::Enter) {
             _leaveTimer.stop();
             if (object == &_anchor)
                 _enterTimer.start(qMax(0, _options.hoverDelayMs));
